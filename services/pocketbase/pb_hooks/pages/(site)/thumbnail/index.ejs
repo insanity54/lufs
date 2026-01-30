@@ -1,0 +1,21 @@
+<script server>
+
+</script>
+
+<div class="container">
+  <section class="hero">
+    <div class="hero-body">
+      <p class="title">Twitch thumbnail viewer</p>
+      <p class="subtitle">View twitch livestream thumbnails. Automatically updates every 5 minutes.</p>
+
+
+      <p>To get started, enter the URL of a livestream.</p>
+      <form id="channel-form">
+        <input class="input is-link is-rounded" type="text" placeholder="https://twitch.tv/ironmouse" />
+        <button data-on:click="@post('/audio', { contentType: 'form', selector: '#channel-form' })" class="button" type="submit">Submit</button>
+      </form>
+    </div>
+
+
+  </section>
+</div>

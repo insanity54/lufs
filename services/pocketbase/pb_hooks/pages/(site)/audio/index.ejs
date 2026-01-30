@@ -1,0 +1,129 @@
+<script server>
+
+</script>
+
+<div class="container" data-signals="{url: ''}">
+  <section class="hero">
+    <div class="hero-body">
+      <p class="title">Audio Analysis</p>
+      <p class="subtitle">Identify issues with livestream audio</p>
+
+
+      <p class="subtitle">To get started, enter the URL of a livestream.</p>
+
+
+      <div>
+        <form class="mb-5" id="channel-form" data-on:submit="@post('/api/audio'); $url=''">
+          <input data-bind:url class="input is-link is-rounded" type="text" placeholder="https://twitch.tv/ironmouse" />
+          <button class="button" type="submit">Submit</button>
+        </form>
+
+
+        <nav class="level">
+          <div class="level-left">
+            <div class="level-item">
+              <p class="subtitle is-5">Or try one of these channels</p>
+            </div>
+            <% data.channels.forEach((ch) => { %>
+              <div class="level-item">
+                <% const name = ch.get('url').split('/').pop() %>
+                <button class="button is-small" data-on:click="$url='<%= ch.get('url') %>';@post('/api/audio')";$url=''><%= name %></button>
+              </div>
+            <% }) %>
+
+          </div>
+
+
+
+        </nav>
+      </div>
+
+      <p>
+        <span data-text="$url"></span>
+      </p>
+
+
+    </div>
+
+
+  </section>
+
+  <section class="section">
+    <div id="progress_html">
+      ???
+      <p id="progress_dag_run_id"></p>
+      <p id="progress_note">
+      <p id="progress_charts"></p>
+      </p>
+    </div>
+
+  </section>
+
+
+  <section class="section">
+    <p class="title is-3">
+      Stream Audio Loudness
+    </p>
+    <p class="subtitle">
+      The ideal target is <b>-14 LUFS</b>
+    </p>
+
+    <div class="grid">
+      <div class="cell">
+        <div class="card">
+          <div class="card-content">
+            <p class="title is-4">Raw data</p>
+            <p class="title is-5">Loudness Range</p>
+            <p>low: -46.5</p>
+            <p>high: -23.1</p>
+            <p>lra: 23.4</p>
+            <p class="mb-5">threshold: -47.7</p>
+
+            <p class="title is-5">Integrated Loudness</p>
+            <p>integrated: -24</p>
+            <p>threshold: -37.6</p>
+
+          </div>
+        </div>
+      </div>
+      <div class="cell">
+        <div class="card">
+
+          <div class="card-title">
+            <p class="title is-4">Graph</p>
+
+          </div>
+          <div class="card-content">
+            <canvas id="loudnessChart">
+
+            </canvas>
+          </div>
+        </div>
+      </div>
+      <div class="cell">
+        <div class="card">
+
+          <div class="card-content">
+            <p class="title is-4">Summary</p>
+
+
+
+            <p>Stream loudness: xxx LUFS (integrated)</p>
+            <p>Ideal Target loudness: -14 LUFS</p>
+
+            <p>This stream is n dB (quieter / louder) than the recommended level.</p>
+
+            <p>If too quiet: Viewers may need to turn up their volume, and some users may not be able to hear at all.</p>
+
+            <p>If too loud: Audio distortions may occur.</p>
+
+            <p>Recommendation: Adjust your stream audio mix closer to the target loudness for consistent playback across devices.</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+
+</div>

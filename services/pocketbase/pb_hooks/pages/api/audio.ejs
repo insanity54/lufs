@@ -1,0 +1,81 @@
+<script server>
+  //   $app.runInTransaction(() => {
+  //     store('count', (store('count') || 1) + 1)
+  //   })
+
+  if (request.method === 'POST') {
+    // Get form data
+    const formData = request.formData();
+
+    // Or get raw body
+    const body = request.body();
+
+    dbg(formData);
+    dbg(body);
+  }
+
+  const client = pb({
+    request
+  });
+
+
+  const data = datastar.readSignals(request, {});
+
+  // console.log("NOTHERFUCKEUR "+JSON.stringify(data));
+  // console.log(`PB_ORIGIN=${env('PB_ORIGIN')}`);
+
+  const livestreamUrl = data.url;
+  // console.log(`livestreamUrl=${livestreamUrl}`);
+
+  try {
+    console.log('Attempt to authenticate');
+    const authRes = $http.send({
+      method: 'POST',
+      url: `${env('PB_ORIGIN')}/api/collections/_superusers/auth-with-password`,
+      body: JSON.stringify({
+        identity: env('PB_USERNAME'),
+        password: env('PB_PASSWORD'),
+      }),
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    });
+
+
+    // console.log(JSON.stringify(authRes));
+
+    const token = env('DAGU_API_KEY');
+    console.log('--> Start the audio Dagu workflow with DAGU_API_KEY='+token);
+    const res = $http.send({
+      method: "POST",
+      url: `${env('DAGU_ORIGIN')}/api/v2/dags/audio/start`,
+      body: JSON.stringify({
+        "params": JSON.stringify({
+          "URL": livestreamUrl
+        }),
+      }),
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      }
+    });
+
+    const data = JSON.parse(res.raw);
+    const dagRunId = data.dagRunId;
+
+    console.log(`The following is the respose. statusCode=${res.statusCode}. raw=${res.raw}. dagRunId=${dagRunId}`);
+    dbg(res);
+
+    datastar.realtime.patchElements(include('progress.ejs', { dagRunId }), {
+      selector: '#progress_html',
+    });
+
+
+  } catch (e) {
+    // Handle authentication errors
+    console.error('we caught an error.');
+    console.error('error!', e);
+  }
+</script>
+
+

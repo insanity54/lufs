@@ -1,0 +1,27 @@
+description: Log in to pocketbase
+name: auth
+
+secrets:
+  - name: PB_USERNAME
+    provider: env
+    key: PB_USERNAME
+  - name: PB_PASSWORD
+    provider: env
+    key: PB_PASSWORD
+
+steps:
+  - name: auth
+    type: shell
+    script: |
+      #! /usr/bin/env nix-shell
+      #! nix-shell -i bash -p httpie
+      http --ignore-stdin POST ${PB_ORIGIN}/api/collections/_superusers/auth-with-password identity=${PB_USERNAME} password=${PB_PASSWORD}
+    output: auth_raw
+
+  - name: parse
+    type: jq
+    config:
+      raw: true
+    command: .token
+    script: ${auth_raw}
+    output: auth_token

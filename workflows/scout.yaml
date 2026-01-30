@@ -1,0 +1,61 @@
+name: scout
+description: scout out some live channels
+type: graph
+queue: twitch
+
+env:
+  - PB_ORIGIN: ${PB_ORIGIN}
+
+steps:
+
+  - name: crawl
+    output: crawl
+    script: |
+      #!/bin/bash
+      set -e
+      cd ../services/crawlee/src
+      bun main.ts
+    timeoutSec: 45
+
+  - name: load
+    script: |
+      #!/bin/bash
+      set -e
+
+      DATASET_DIR="../services/crawlee/src/storage/datasets/default"
+
+      # Find newest JSON file (highest zero-padded number)
+      newest_file="$(ls "$DATASET_DIR"/*.json | sort | tail -n 1)"
+
+      cat "$newest_file"
+    output: load
+    depends:
+      - crawl
+
+  - name: extract
+    type: jq
+    command: '.channels[]'
+    script: ${load}
+    output: extract
+    depends:
+      - load
+
+  - name: auth
+    call: auth
+    output: auth
+
+  - name: insert
+    script: |
+      #!/bin/bash
+      set -e
+
+      echo "$extract" | while read -r url; do
+        echo "WE ARE INSERTING CHANNEL RECORD WITH url=$url"
+        http --ignore-stdin POST \
+          "${PB_ORIGIN}/api/collections/channels/records" \
+          "Authorization: Bearer ${auth.outputs.auth_token}" \
+          url="$url"
+      done
+    depends:
+      - extract
+      - auth

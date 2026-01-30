@@ -1,0 +1,67 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "deploy",
+            "type": "shell",
+            "command": "node utils/deploy.js",
+            "problemMatcher": [],
+            "options": {
+                "cwd": "services/pocketbase"
+            },
+            "isBackground": false
+        },
+        {
+            "label": "Run Tailscale",
+            "type": "shell",
+            "command": "tailscale funnel 8090",
+            "problemMatcher": [],
+            "isBackground": true
+        },
+        {
+            "label": "Run Docker Compose",
+            "type": "shell",
+            "command": "docker compose up",
+            "problemMatcher": [],
+            "options": {
+                "cwd": "services/our"
+            },
+            "isBackground": true
+        },
+        {
+            "label": "Run Worker",
+            "type": "shell",
+            "command": "bun run --watch ./src/worker",
+            "options": {
+                "cwd": "services/worker"
+            },
+            "problemMatcher": [],
+        },
+        {
+            "label": "Run Pocketbase",
+            "type": "shell",
+            "command": "pocketbase serve --dev --http 0.0.0.0:8089 --dir ./pb_data",
+            "options": {
+                "cwd": "services/pocketbase"
+            },
+            "problemMatcher": [],
+            "runOptions": {
+                "runOn": "folderOpen"
+            },
+            "isBackground": true
+        },
+        {
+            "label": "Run Dagu",
+            "type": "shell",
+            "command": "killall dagu; dagu start-all --port=8087 --dags=workflows",
+            "problemMatcher": [],
+            "runOptions": {
+                "runOn": "folderOpen"
+            },
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "isBackground": true
+        }
+    ]
+}

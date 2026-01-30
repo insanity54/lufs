@@ -1,0 +1,94 @@
+name: audio
+description: Analyze a livestream audio
+queue: twitch
+type: graph
+
+env:
+  - PB_ORIGIN: ${PB_ORIGIN}
+
+params:
+  - URL: ''
+  - RECORD_ID: ''
+
+steps:
+  - name: sanity_check
+    script: |
+      #!/bin/bash
+      set -e
+
+      # Check if URL is set
+      test -n "$URL" && echo "URL is set: $URL" || { echo "Error: URL is not set." >&2; exit 1; }
+
+      # Check if PB_ORIGIN is set
+      test -n "$PB_ORIGIN" && echo "PB_ORIGIN is set: $PB_ORIGIN" || { echo "Error: PB_ORIGIN is not set." >&2; exit 1; }
+
+  - name: auth
+    call: auth
+    output: auth
+    depends:
+      - sanity_check
+
+  - name: create
+    depends:
+      - auth
+    output: create
+    script: |
+      #!/bin/bash
+      set -e
+      http --ignore-stdin ${PB_ORIGIN}/api/collections/audios/records url='' 'Authorization: ${auth.outputs.auth_token}'
+
+  - name: tmpfile
+    output: TMPFILE
+    command: echo "$(mktemp).ts"
+
+  - name: download
+    output: download
+    depends:
+      - sanity_check
+      - tmpfile
+    script: |
+      #!/bin/bash
+      set -euo pipefail
+
+      echo "Downloading stream to TMPFILE ${TMPFILE}"
+      streamlink --force --output "$TMPFILE" --stream-segmented-duration 00:01:00 "$URL" audio_only
+      #yt-dlp --force-overwrite -o "$TMPFILE" --downloader-args="-ss 00:00:31 -to 00:01:30" "$URL" # we dont use this because yt-dlp on twitch has an audio issue https://github.com/yt-dlp/yt-dlp/issues/4280
+      #ffplay "$TMPFILE"
+
+      if [[ ! -f "$TMPFILE" ]]; then
+        echo "ERROR: Download failed, temporary file not created."
+        exit 1
+      fi
+
+  - name: analyze
+    output: ANALYSIS
+    script: |
+      #!/bin/bash
+      set -e
+
+      ffmpeg -hide_banner -loglevel info -i "$TMPFILE" \
+        -af ebur128=framelog=verbose -f null - 2>&1
+    depends:
+      - auth
+      - download
+
+
+  - name: parse
+    command: |
+      bun -e "import { parseLufsReport } from '../src/lufs.ts'; console.log(JSON.stringify(parseLufsReport(\`$ANALYSIS\`)));" 
+    output: data
+    depends:
+      - analyze
+
+  - name: update
+    command: |
+      http --ignore-stdin PATCH ${PB_ORIGIN}/api/collections/audios/records/${create.id} report="${data}" 'Authorization: ${auth.outputs.auth_token}'
+    depends:
+      - parse
+
+  - name: debug
+    command: |
+      echo "${ANALYSIS}"
+      echo "${data}"
+    depends:
+      - parse

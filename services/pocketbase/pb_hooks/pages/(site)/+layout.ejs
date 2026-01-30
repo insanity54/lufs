@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title><%=meta('title') || 'Livestream audio analysis'%></title>
+  <meta name="description" content="<%=meta('description') || 'Find the LUFS-I of a livestream'%>" />
+  <meta property="og:title" content="<%=meta('title') || 'Livestream audio analysis'%>" />
+  <meta property="og:description" content="<%=meta('description') || 'Find the LUFS-I of a livestream'%>" />
+  <meta property="og:url" content="<%=meta('path') ? `${meta('path')}` : meta('url') || `${request.url}`%>" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.4/css/bulma.min.css">
+
+  <%- slots.head %>
+  <%- datastar.scripts({realtime: true}) %> 
+  <%- include('charts.ejs') %>
+</head>
+
+<body>
+  <%- include('navbar.ejs') %>
+  <%- slots.body || slot%>
+</body>
+
+</html>

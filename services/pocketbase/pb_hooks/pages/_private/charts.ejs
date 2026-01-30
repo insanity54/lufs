@@ -1,0 +1,82 @@
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+<script>
+  const createCharts = (data) => {
+    const {
+      rangeData,
+      loudnessData
+    } = data;
+
+    const CHART_COLORS = {
+      red: 'rgb(255, 99, 132)',
+      orange: 'rgb(255, 159, 64)',
+      yellow: 'rgb(255, 205, 86)',
+      green: 'rgb(75, 255, 192)',
+      blue: 'rgb(54, 162, 235)',
+      purple: 'rgb(153, 102, 255)',
+      grey: 'rgb(201, 203, 207)',
+      grorange: 'rgb(230, 255, 100)',
+    };
+
+    new Chart(document.getElementById("loudnessChart"), {
+      type: "line", // Area chart
+      data: {
+        labels: ["Integrated Loudness (LUFS)"],
+        datasets: [{
+          label: "Stream audio",
+          data: [loudnessData.integrated],
+          backgroundColor: "rgba(79, 141, 247, 0.4)", // Semi-transparent fill
+          borderColor: "#4f8df7", // Line color
+          borderWidth: 3, // Line width
+          fill: true, // Fill the area under the line
+          pointRadius: 6 // Size of data point markers
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: {
+            display: false, // Hide x-axis
+          },
+          y: {
+            min: Math.min(loudnessData.integrated - 3, -14), // Accommodate lower values and ensure -14 is included
+            max: Math.max(loudnessData.integrated + 3, -14), // Accommodate upper values and ensure -14 is included
+            title: {
+              display: true,
+              text: "Loudness (LUFS)" // Single y-axis title
+            },
+            grid: {
+              color: function(context) {
+                const value = context.tick.value;
+
+                if (value === -14) {
+                  return CHART_COLORS.green; // Perfect value
+                } else if (value === -13 || value === -15) {
+                  return CHART_COLORS.grorange; // Yellowish green for -13 and -15
+                } else if (value > -14 && value <= -10) {
+                  return CHART_COLORS.orange; // Slightly above -14
+                } else if (value < -14 && value >= -18) {
+                  return CHART_COLORS.orange; // Slightly below -14
+                }
+
+                return CHART_COLORS.red; // All other values are bad
+              },
+            },
+          }
+        },
+        plugins: {
+          legend: {
+            display: false
+          },
+          tooltip: {
+            callbacks: {
+              label: ctx => `Integrated Loudness: ${ctx.raw} LUFS`
+            }
+          },
+        }
+      }
+    });
+  }
+
+  window.createCharts = createCharts;
+</script>

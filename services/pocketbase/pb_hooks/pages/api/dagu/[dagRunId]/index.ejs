@@ -1,0 +1,131 @@
+<script server>
+  response.header('X-Custom-Header', 'HELLO');
+
+  const dagRunId = params.dagRunId;
+  const token = env('DAGU_API_KEY');
+
+  dbg(`WE GOT AN API REQUEST WITH dagRunId=${dagRunId}`);
+
+  // Fetch DAG Run Details
+  const authRes = $http.send({
+    method: 'GET',
+    url: `${env('DAGU_ORIGIN')}/api/v2/dag-runs/audio/${dagRunId}`,
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`
+    }
+  });
+
+  const data = JSON.parse(authRes.raw);
+  const dagRunDetails = data.dagRunDetails;
+  dbg(dagRunDetails);
+
+
+  // Function to get step statuses
+  function getStepStatuses(dagRunDetails) {
+    return dagRunDetails.nodes.map(node => ({
+      stepName: node.step?.name || node.step?.call,
+      isComplete: node.doneCount > 0,
+      statusLabel: node.statusLabel
+    }));
+  }
+
+  // Query the statuses
+  const stepStatuses = getStepStatuses(dagRunDetails);
+  dbg(stepStatuses);
+
+  // Calculate progress value based on completed steps
+  const totalSteps = dagRunDetails.nodes.length;
+  const completedSteps = stepStatuses.filter(step => step.isComplete).length;
+  const progressValue = (totalSteps > 0) ? (completedSteps / totalSteps) * 100 : 0;
+
+  dbg(`Progress Value: ${progressValue}`);
+
+  let integratedLoudness = {
+    integrated: 0,
+    threshold: 0
+  };
+  let loudnessRange = {
+    LRA: 0,
+    threshold: 0,
+    low: 0,
+    high: 0
+  };
+
+  if (progressValue === 100) {
+    const outputRes = $http.send({
+      method: 'GET',
+      url: `${env('DAGU_ORIGIN')}/api/v2/dag-runs/audio/${dagRunId}/outputs`,
+      headers: {
+        'Authorization': `Bearer ${token}`
+      }
+    });
+
+    const outputData = JSON.parse(outputRes.raw);
+    dbg('Output response:', outputData);
+
+    const resultString = outputData.outputs.data;
+
+    dbg(`result: ${resultString} result type = ${typeof resultString}`);
+
+    // Parse the string to JSON
+    let result;
+    try {
+      result = JSON.parse(resultString);
+    } catch (error) {
+      console.error('Failed to parse result string:', error);
+      result = null; // Set result to null if parsing fails
+    }
+
+    if (result) {
+      integratedLoudness = {
+        integrated: result.integratedLoudness?.integrated || 0,
+        threshold: result.integratedLoudness?.threshold || 0
+      };
+
+      loudnessRange = {
+        LRA: result.loudnessRange?.LRA || 0,
+        threshold: result.loudnessRange?.threshold || 0,
+        low: result.loudnessRange?.low || 0,
+        high: result.loudnessRange?.high || 0
+      };
+
+      dbg('EXECUTING SCRIPT: createCharts()');
+      datastar.executeScript('window.createCharts()');
+
+
+    } else {
+      console.error('Parsed result is undefined or null:', outputData);
+    }
+  }
+</script>
+
+
+<div id="progress_html">
+  <% if (progressValue !== 100) { %>
+  <div id="loader" data-on-interval__duration.2s="@get('/api/dagu/<%= dagRunId %>')"></div>
+  <% } %>
+  <progress class="progress is-link" max="100" value="<%= progressValue %>"></progress>
+  <p id="progress_dag_run_id">
+    <%= params.dagRunId %>
+  </p>
+  <p id="progress_note">
+    <% if (progressValue !== 100) { %>
+    Progressing! <%= progressValue %>/100
+    <% } else { %>
+      <h3 class="title is-3">Integrated Loudness</h3>
+      <p>LUFS-I: <%= integratedLoudness.integrated %></p>
+      <p>Threshold: <%= integratedLoudness.threshold %></p>
+      <h3 class="title is-3">Loudness Range</h3>
+      <p>LRA: <%= loudnessRange.LRA %></p>
+      <p>Threshold: <%= loudnessRange.threshold %></p>
+      <p>Low: <%= loudnessRange.low %></p>
+      <p>High: <%= loudnessRange.high %></p>
+
+
+    <% } %>
+
+  </p>
+</div>
+
+
